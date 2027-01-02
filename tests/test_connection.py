@@ -681,6 +681,21 @@ async def test_mug_update_queued_attributes_all_fail(ember_mug: MockMug) -> None
         await ember_mug.update_queued_attributes()
 
 
+def test_mug_statistics_are_not_events(ember_mug: MockMug, caplog: pytest.LogCaptureFixture) -> None:
+    # Bleak gives the UUID of a characteristic as a string
+    statistics = Mock(uuid="fc540013-236c-4c94-8fa9-944a3e5353fa")
+    packet = bytearray(b"\x02\x00\x10\x00\x10\x04")
+    with caplog.at_level("INFO"):
+        ember_mug._notify_callback(statistics, packet)
+        ember_mug._notify_callback(statistics, packet)
+
+    # Every packet is logged, and none is handled as a change of the mug
+    assert caplog.text.count("Statistics received") == 2
+    assert ember_mug._latest_events == {}
+    assert ember_mug._queued_updates == set()
+    assert ember_mug.data.battery is None
+
+
 def test_mug_notify_callback(ember_mug: MockMug) -> None:
     gatt_char = AsyncMock()
     ember_mug._notify_callback(gatt_char, bytearray(b"\x01"))

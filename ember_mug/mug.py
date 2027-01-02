@@ -542,7 +542,7 @@ class EmberMug:
         """Push events from the mug to indicate changes."""
         event_id = data[0]
 
-        if characteristic.uuid == MugCharacteristic.STATISTICS.uuid:
+        if characteristic.uuid == str(MugCharacteristic.STATISTICS):
             logger.info("Statistics received from %s (%s) - Data: %s.", self.model_name, event_id, data)
             return
 
