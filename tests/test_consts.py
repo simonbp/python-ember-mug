@@ -29,6 +29,7 @@ def test_liquid_state() -> None:
     assert LiquidState(5).label == "Heating"
     assert LiquidState(6).label == "Perfect"
     assert LiquidState(7).label == "Warm (No control)"
+    assert LiquidState(8).label == "Heating unavailable"
 
 
 def test_volume_level() -> None:

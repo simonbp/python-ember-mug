@@ -409,11 +409,16 @@ class EmberMug:
         await self._write(MugCharacteristic.VOLUME, bytearray([volume_level.state]))
         self.data.volume_level = volume_level
 
-    async def get_liquid_state(self) -> LiquidState:
-        """Get liquid state from mug gatt."""
+    async def get_liquid_state(self) -> LiquidState | None:
+        """Get liquid state from mug gatt, or None if it is not a known state."""
         liquid_state_bytes = await self._read(MugCharacteristic.LIQUID_STATE)
         state = bytes_to_little_int(liquid_state_bytes)
-        return LiquidState(state)
+        try:
+            return LiquidState(state)
+        except ValueError:
+            # Raising an error would also discard the other values read in the same update
+            logger.debug("Unknown liquid state: %s", state)
+            return None
 
     @require_attribute("name")
     async def get_name(self) -> str:
