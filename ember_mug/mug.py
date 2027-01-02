@@ -106,6 +106,8 @@ class EmberMug:
         self._callbacks: dict[Callable[[MugData], None], Callable[[], None]] = {}
         self._client: BleakClient = None  # type: ignore[assignment]
         self._queued_updates: set[str] = set()
+        # Attributes whose last read failed, so their value may be old
+        self.failed_attributes: set[str] = set()
         self._latest_events: dict[int, float] = {}
         self._client_kwargs: dict[str, str] = {}
         self._session_prepared = False
@@ -516,6 +518,7 @@ class EmberMug:
                 last_error = e
                 logger.debug("Failed to fetch %s: %s", attr, e)
 
+        self.failed_attributes = (self.failed_attributes - set(updates)) | failed_attrs
         if len(failed_attrs) == len(attrs) and last_error:
             raise last_error
 
