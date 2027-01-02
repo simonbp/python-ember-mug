@@ -88,7 +88,8 @@ class MinMaxTemp(NamedTuple):
 
 
 MIN_MAX_TEMPS = {
-    TemperatureUnit.CELSIUS: MinMaxTemp(49, 63),
+    # 120°F is 48.89°C, which is stored as 48.88 or 48.89
+    TemperatureUnit.CELSIUS: MinMaxTemp(48.88, 63),
     TemperatureUnit.FAHRENHEIT: MinMaxTemp(120, 145),
 }
 
