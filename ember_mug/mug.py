@@ -20,7 +20,7 @@ from .consts import (
     IS_LINUX,
     MIN_MAX_TEMPS,
     MUG_NAME_REGEX,
-    PUSH_EVENT_BATTERY_IDS,
+    PUSH_EVENT_ATTRIBUTES,
     LiquidState,
     MugCharacteristic,
     PushEvent,
@@ -106,6 +106,7 @@ class EmberMug:
         self._callbacks: dict[Callable[[MugData], None], Callable[[], None]] = {}
         self._client: BleakClient = None  # type: ignore[assignment]
         self._queued_updates: set[str] = set()
+        self._queued_callbacks: set[Callable[[], None]] = set()
         self._latest_events: dict[int, float] = {}
         self._client_kwargs: dict[str, str] = {}
         self._session_prepared = False
@@ -529,6 +530,17 @@ class EmberMug:
         logger.debug("Attributes updated: %s", changes)
         return changes
 
+    def register_queued_callback(self, callback: Callable[[], None]) -> Callable[[], None]:
+        """Register a callback for when the mug reports a change that `update_queued_attributes` can read."""
+        self._queued_callbacks.add(callback)
+        return lambda: self._queued_callbacks.discard(callback)
+
+    def _queue_update(self, attr: str) -> None:
+        """Queue an attribute to be read again, and report it."""
+        self._queued_updates.add(attr)
+        for callback in tuple(self._queued_callbacks):
+            callback()
+
     async def update_queued_attributes(self) -> list[Change]:
         """Update all attributes in queue."""
         logger.debug("Updating queued attributes: %s", self._queued_updates)
@@ -546,6 +558,10 @@ class EmberMug:
             logger.info("Statistics received from %s (%s) - Data: %s.", self.model_name, event_id, data)
             return
 
+        # Queue repeated events too, as the value can change again after it was read
+        if attr := PUSH_EVENT_ATTRIBUTES.get(event_id):
+            self._queue_update(attr)
+
         now = time()
         if (last_time := self._latest_events.get(event_id)) and now - last_time < 5:
             return
@@ -553,34 +569,16 @@ class EmberMug:
 
         logger.debug("Push event received from %s (%s) - Data: %s.", self.model_name, event_id, data)
 
-        # Check known IDs
-        if event_id in PUSH_EVENT_BATTERY_IDS:
-            # 1, 2 and 3 : Battery Change
-            if event_id in (
-                PushEvent.CHARGER_CONNECTED,
-                PushEvent.CHARGER_DISCONNECTED,
-            ):
-                self.data.battery = BatteryInfo(
-                    percent=self.data.battery.percent if self.data.battery else 0,
-                    on_charging_base=event_id == PushEvent.CHARGER_CONNECTED,
-                    temperature=self.data.battery.temperature if self.data.battery else None,
-                )
-                self._fire_callbacks()
-            # All indicate changes in battery
-            self._queued_updates.add("battery")
-        elif event_id == PushEvent.TARGET_TEMPERATURE_CHANGED:
-            self._queued_updates.add("target_temp")
-        elif event_id == PushEvent.DRINK_TEMPERATURE_CHANGED:
-            self._queued_updates.add("current_temp")
+        if event_id in (PushEvent.CHARGER_CONNECTED, PushEvent.CHARGER_DISCONNECTED):
+            self.data.battery = BatteryInfo(
+                percent=self.data.battery.percent if self.data.battery else 0,
+                on_charging_base=event_id == PushEvent.CHARGER_CONNECTED,
+                temperature=self.data.battery.temperature if self.data.battery else None,
+            )
+            self._fire_callbacks()
         elif event_id == PushEvent.AUTH_INFO_NOT_FOUND:
             logger.warning("Auth info missing")
-        elif event_id == PushEvent.LIQUID_LEVEL_CHANGED:
-            self._queued_updates.add("liquid_level")
-        elif event_id == PushEvent.LIQUID_STATE_CHANGED:
-            self._queued_updates.add("liquid_state")
-        elif event_id == PushEvent.BATTERY_VOLTAGE_STATE_CHANGED:
-            self._queued_updates.add("battery_voltage")
-        else:
+        elif attr is None:
             logger.debug("Unknown event received %s", event_id)
 
     async def unsubscribe(self) -> None:
