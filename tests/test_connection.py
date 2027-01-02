@@ -16,6 +16,7 @@ from ember_mug.consts import (
     INITIAL_ATTRS,
     UPDATE_ATTRS,
     DeviceModel,
+    LiquidState,
     MugCharacteristic,
     TemperatureUnit,
     VolumeLevel,
@@ -539,6 +540,17 @@ async def test_get_mug_liquid_state(ember_mug: MockMug) -> None:
         ember_mug._client.read_gatt_char = AsyncMock(return_value=b"\x06")
         assert (await ember_mug.get_liquid_state()) == 6
         ember_mug._client.read_gatt_char.assert_called_once_with(MugCharacteristic.LIQUID_STATE.uuid)
+
+
+async def test_unknown_liquid_state_keeps_other_values(ember_mug: MockMug) -> None:
+    values = {MugCharacteristic.LIQUID_STATE.uuid: b"\x63", MugCharacteristic.LIQUID_LEVEL.uuid: b"\x0a"}
+    ember_mug.data.liquid_state = LiquidState.HEATING
+    with patch.object(ember_mug, "_ensure_connection", AsyncMock()):
+        ember_mug._client.read_gatt_char = AsyncMock(side_effect=lambda uuid: values[uuid])
+        await ember_mug._update_multiple({"liquid_state", "liquid_level"})
+    assert ember_mug.data.liquid_state is None
+    assert ember_mug.data.liquid_state_display == "Unknown"
+    assert ember_mug.data.liquid_level == 10
 
 
 async def test_get_mug_name(ember_mug: MockMug) -> None:

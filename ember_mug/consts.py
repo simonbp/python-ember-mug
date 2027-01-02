@@ -180,6 +180,7 @@ class LiquidState(IntEnum):
     HEATING = 5
     TARGET_TEMPERATURE = 6
     WARM_NO_TEMP_CONTROL = 7
+    HEATING_UNAVAILABLE = 8
 
     @cached_property
     def label(self) -> str:
@@ -235,6 +236,7 @@ LIQUID_STATE_LABELS: dict[int, str] = {
     LiquidState.HEATING: "Heating",
     LiquidState.TARGET_TEMPERATURE: "Perfect",
     LiquidState.WARM_NO_TEMP_CONTROL: "Warm (No control)",
+    LiquidState.HEATING_UNAVAILABLE: "Heating unavailable",
 }
 
 PUSH_EVENT_BATTERY_IDS = [
