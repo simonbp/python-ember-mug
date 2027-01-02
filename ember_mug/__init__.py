@@ -6,4 +6,4 @@ __all__ = ("EmberMug",)
 
 __author__ = """Jesse Sopel"""
 __email__ = "jesse@sopelj.ca"
-__version__ = "1.6.0b3.post2+simonbp"
+__version__ = "1.6.0b3.post3+simonbp"
