@@ -14,6 +14,7 @@
 
 ## Fixed
 * Keep successful reads when only some queued attributes fail to update
+* Log every statistics packet in debug mode, instead of handling them as push events
 
 ## [1.5.2] - 2026-11-22
 
