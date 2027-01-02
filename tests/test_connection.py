@@ -400,6 +400,8 @@ async def test_get_mug_target_temp(ember_mug: MockMug) -> None:
     [
         (54, b"\x18\x15", True),
         (55.81, b"\xcd\x15", True),
+        ((120 - 32) / 1.8, b"\x19\x13", True),
+        (48.88, b"\x18\x13", True),
         (132.45, b"\xcd\x15", False),
         (120, b"\x19\x13", False),
     ],
@@ -426,10 +428,10 @@ async def test_set_mug_target_temp(
 @pytest.mark.parametrize(
     ("value", "error", "use_metric", "unit"),
     [
-        (30, "Temperature '200' is not between 49 and 63 or 0.", True, TemperatureUnit.CELSIUS),
-        (65, "Temperature '200' is not between 49 and 63 or 0.", True, TemperatureUnit.CELSIUS),
-        (30, "Temperature '200' is not between 49 and 63 or 0.", True, TemperatureUnit.FAHRENHEIT),
-        (65, "Temperature '200' is not between 49 and 63 or 0.", True, TemperatureUnit.FAHRENHEIT),
+        (30, "Temperature '200' is not between 48.88 and 63 or 0.", True, TemperatureUnit.CELSIUS),
+        (65, "Temperature '200' is not between 48.88 and 63 or 0.", True, TemperatureUnit.CELSIUS),
+        (30, "Temperature '200' is not between 48.88 and 63 or 0.", True, TemperatureUnit.FAHRENHEIT),
+        (65, "Temperature '200' is not between 48.88 and 63 or 0.", True, TemperatureUnit.FAHRENHEIT),
         (30, "Temperature '200' is not between 120 and 145 or 0.", False, TemperatureUnit.CELSIUS),
         (150, "Temperature '200' is not between 120 and 145 or 0.", False, TemperatureUnit.CELSIUS),
         (30, "Temperature '200' is not between 120 and 145 or 0.", False, TemperatureUnit.FAHRENHEIT),
