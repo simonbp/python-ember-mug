@@ -831,3 +831,30 @@ def test_mug_queued_callback(ember_mug: MockMug) -> None:
     unregister()
     ember_mug._notify_callback(gatt_char, bytearray(b"\x05"))
     assert callback.call_count == 2
+
+
+async def test_mug_failed_attributes(ember_mug: MockMug) -> None:
+    get_battery = AsyncMock(side_effect=BleakError)
+    get_liquid_level = AsyncMock(return_value=30)
+    with patch.multiple(
+        ember_mug,
+        _ensure_connection=AsyncMock(),
+        get_battery=get_battery,
+        get_liquid_level=get_liquid_level,
+    ):
+        await ember_mug._update_multiple({"battery", "liquid_level"})
+        assert ember_mug.failed_attributes == {"battery"}
+
+        # Reading something else does not make it known
+        await ember_mug._update_multiple({"liquid_level"})
+        assert ember_mug.failed_attributes == {"battery"}
+
+        get_liquid_level.side_effect = BleakError
+        with pytest.raises(BleakError):
+            await ember_mug._update_multiple({"battery", "liquid_level"})
+        assert ember_mug.failed_attributes == {"battery", "liquid_level"}
+
+        get_battery.side_effect = get_liquid_level.side_effect = None
+        get_battery.return_value = None
+        await ember_mug._update_multiple({"battery", "liquid_level"})
+        assert ember_mug.failed_attributes == set()
