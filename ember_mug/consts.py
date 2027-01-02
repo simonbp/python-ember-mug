@@ -239,11 +239,17 @@ LIQUID_STATE_LABELS: dict[int, str] = {
     LiquidState.HEATING_UNAVAILABLE: "Heating unavailable",
 }
 
-PUSH_EVENT_BATTERY_IDS = [
-    PushEvent.BATTERY_CHANGED,
-    PushEvent.CHARGER_CONNECTED,
-    PushEvent.CHARGER_DISCONNECTED,
-]
+# The attribute to read again after each push event
+PUSH_EVENT_ATTRIBUTES: dict[int, str] = {
+    PushEvent.BATTERY_CHANGED: "battery",
+    PushEvent.CHARGER_CONNECTED: "battery",
+    PushEvent.CHARGER_DISCONNECTED: "battery",
+    PushEvent.TARGET_TEMPERATURE_CHANGED: "target_temp",
+    PushEvent.DRINK_TEMPERATURE_CHANGED: "current_temp",
+    PushEvent.LIQUID_LEVEL_CHANGED: "liquid_level",
+    PushEvent.LIQUID_STATE_CHANGED: "liquid_state",
+    PushEvent.BATTERY_VOLTAGE_STATE_CHANGED: "battery_voltage",
+}
 
 # Labels for formatting attributes
 ATTR_LABELS = {

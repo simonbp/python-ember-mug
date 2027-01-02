@@ -806,3 +806,28 @@ def test_mug_notify_callback(ember_mug: MockMug) -> None:
     # Remove callback
     unregister()
     assert callback not in ember_mug._callbacks
+
+
+def test_mug_queued_callback(ember_mug: MockMug) -> None:
+    gatt_char = AsyncMock()
+    callback = Mock()
+    unregister = ember_mug.register_queued_callback(callback)
+
+    ember_mug._notify_callback(gatt_char, bytearray(b"\x04"))
+    callback.assert_called_once_with()
+    assert ember_mug._queued_updates == {"target_temp"}
+
+    # It changed again, right after it was read
+    ember_mug._queued_updates.clear()
+    ember_mug._notify_callback(gatt_char, bytearray(b"\x04"))
+    assert callback.call_count == 2
+    assert ember_mug._queued_updates == {"target_temp"}
+
+    # Nothing to read
+    ember_mug._notify_callback(gatt_char, bytearray(b"\x06"))
+    ember_mug._notify_callback(gatt_char, bytearray(b"\xff"))
+    assert callback.call_count == 2
+
+    unregister()
+    ember_mug._notify_callback(gatt_char, bytearray(b"\x05"))
+    assert callback.call_count == 2
